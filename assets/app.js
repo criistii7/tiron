@@ -24,18 +24,18 @@
         var hechos = d.filter(function (x) { return sinAcentos(x.n + " " + x.h + " " + x.s + " " + x.c).indexOf(q) >= 0; }).slice(0, 8);
         if (!hechos.length) {
           var li = document.createElement("li");
-          li.innerHTML = '<a href="' + raiz + 'negocios/#pedir"><span>Todavía no lo tengo. <b>Pídeme que lo analice</b></span><span>→</span></a>';
+          li.innerHTML = '<a href="' + raiz + 'para-creadores/#pedir"><span>Todavía no lo tengo. <b>Pídeme que lo analice</b></span><span>→</span></a>';
           res.appendChild(li);
           return;
         }
         hechos.forEach(function (x) {
           var li = document.createElement("li");
           var a = document.createElement("a");
-          a.href = raiz + "n/" + encodeURIComponent(x.h) + "/";
+          a.href = raiz + (x.u || ("n/" + encodeURIComponent(x.h) + "/"));
           var izq = document.createElement("span");
           izq.textContent = x.n + " · @" + x.h;
           var der = document.createElement("span");
-          der.textContent = "#" + x.p + " · " + x.t;
+          der.textContent = (x.u && x.u.indexOf("ig/") === 0 ? "Instagram" : "TikTok") + " · #" + x.p + " · " + x.t;
           a.appendChild(izq); a.appendChild(der); li.appendChild(a); res.appendChild(li);
         });
       });
@@ -79,8 +79,14 @@
   if (mundo) {
     var cuerpoM = mundo.tBodies[0], todas = [], orden = { clave: "no", desc: true }, pagina = 0, POR_PAGINA = 50;
     var f = {
+      red: document.getElementById("f-red"),
       q: document.getElementById("f-texto"), pais: document.getElementById("f-pais"), nicho: document.getElementById("f-nicho"),
       tamano: document.getElementById("f-tamano"), tipo: document.getElementById("f-tipo")
+    };
+    // Cabeceras según la red: TikTok mide visitas; Instagram, me gusta (no enseña visitas sin sesión)
+    var CABECERAS = {
+      tt: { nv: "Visitas normales", er: "Engagement", mx: "Mejor vídeo", te: "Tendencia" },
+      ig: { nv: "Me gusta normales", er: "Engagement por seguidor", mx: "Mejor publicación", te: "Tendencia" }
     };
     var params = new URLSearchParams(location.search);
     Object.keys(f).forEach(function (k) { if (params.get(k)) f[k].value = params.get(k); });
@@ -93,8 +99,10 @@
     var celda = function (tr, texto, clase) { var td = document.createElement("td"); if (clase) td.className = clase; td.textContent = texto; tr.appendChild(td); return td; };
     var pintar = function () {
       var q = sinAcentos((f.q.value || "").replace(/^@/, ""));
+      var red = f.red && f.red.value === "ig" ? "ig" : "tt";
+      Object.keys(CABECERAS[red]).forEach(function (k) { var h = document.getElementById("h-" + k); if (h) h.textContent = CABECERAS[red][k]; });
       var lista = todas.filter(function (x) {
-        return (!q || sinAcentos(x.n + " " + x.h + " " + x.ci).indexOf(q) >= 0) && (!f.pais.value || x.p === f.pais.value) &&
+        return (x.r || "tt") === red && (!q || sinAcentos(x.n + " " + x.h + " " + x.ci).indexOf(q) >= 0) && (!f.pais.value || x.p === f.pais.value) &&
           (!f.nicho.value || x.ni === f.nicho.value) && (!f.tamano.value || x.ta === f.tamano.value) && (!f.tipo.value || x.ti === f.tipo.value);
       });
       lista.sort(function (a, z) { return orden.desc ? (z[orden.clave] - a[orden.clave]) : (a[orden.clave] - z[orden.clave]); });
@@ -102,7 +110,8 @@
       pagina = Math.min(pagina, paginas - 1);
       cuerpoM.innerHTML = "";
       lista.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).forEach(function (x, i) {
-        var tr = document.createElement("tr"); tr.className = "clic"; tr.dataset.href = "../n/" + encodeURIComponent(x.h) + "/";
+        var tr = document.createElement("tr"); tr.className = "clic";
+        tr.dataset.href = "../" + (x.r === "ig" ? "ig/" : "n/") + encodeURIComponent(x.h) + "/";
         celda(tr, String(pagina * POR_PAGINA + i + 1), "num");
         var td = document.createElement("td"), a = document.createElement("a");
         a.className = "nombre"; a.href = tr.dataset.href; a.textContent = x.n; td.appendChild(a);
