@@ -268,8 +268,23 @@ form.pedir .casilla input { margin-top: 3px; width: 20px; height: 20px; min-heig
 }
 @media print {
   .cabecera { position: static; }
-  body, .con-grano, .tabla-envoltura, .cifra, .pieza, .aviso { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  *, html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { background: var(--espacio); }
+  .idea, .cifra, tr, .consejos li, .ficha-cabeza { break-inside: avoid; }
+  h2, h3 { break-after: avoid; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .fila .nombre, .boton, tr.clic td, .menu a { transition: background-color .15s ease, color .15s ease, filter .15s ease; }
 }
+
+/* tirón mundial: chips de países y nichos, páginas del ranking */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.chips .pildora { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 14px; min-height: 36px; }
+.chips .pildora:hover { border-color: var(--supernova); color: var(--polvo); }
+.paginas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
+.paginas .pildora { cursor: pointer; font: inherit; font-weight: 700; font-size: 13px; letter-spacing: 0; min-width: 40px; justify-content: center; }
+#cuenta-resultados { margin: 0 0 10px; }
+.filtros select, .filtros input { max-width: 100%; }
+.paginas .pildora { border: 0; }
+.paginas .pildora.linea { border: 1.5px solid var(--polvo-30); background: transparent; color: var(--polvo); }
+.antetitulo { white-space: normal; flex-wrap: wrap; row-gap: 2px; max-width: 100%; }

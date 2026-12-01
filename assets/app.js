@@ -74,6 +74,72 @@
     });
   }
 
+  // Ranking mundial: filtros (país, nicho, tamaño, tipo, texto), orden y páginas, leyendo datos/cuentas.json
+  var mundo = document.getElementById("tabla-mundo");
+  if (mundo) {
+    var cuerpoM = mundo.tBodies[0], todas = [], orden = { clave: "no", desc: true }, pagina = 0, POR_PAGINA = 50;
+    var f = {
+      q: document.getElementById("f-texto"), pais: document.getElementById("f-pais"), nicho: document.getElementById("f-nicho"),
+      tamano: document.getElementById("f-tamano"), tipo: document.getElementById("f-tipo")
+    };
+    var params = new URLSearchParams(location.search);
+    Object.keys(f).forEach(function (k) { if (params.get(k)) f[k].value = params.get(k); });
+    var miles = function (n) {
+      if (n >= 1e6) return (n / 1e6).toFixed(1).replace(".", ",") + " M";
+      if (n >= 1e4) return (n / 1e3).toFixed(1).replace(".", ",").replace(",0", "") + " mil";
+      return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    };
+    var dec = function (x) { return (Math.round(x * 10) / 10).toString().replace(".", ","); };
+    var celda = function (tr, texto, clase) { var td = document.createElement("td"); if (clase) td.className = clase; td.textContent = texto; tr.appendChild(td); return td; };
+    var pintar = function () {
+      var q = sinAcentos((f.q.value || "").replace(/^@/, ""));
+      var lista = todas.filter(function (x) {
+        return (!q || sinAcentos(x.n + " " + x.h + " " + x.ci).indexOf(q) >= 0) && (!f.pais.value || x.p === f.pais.value) &&
+          (!f.nicho.value || x.ni === f.nicho.value) && (!f.tamano.value || x.ta === f.tamano.value) && (!f.tipo.value || x.ti === f.tipo.value);
+      });
+      lista.sort(function (a, z) { return orden.desc ? (z[orden.clave] - a[orden.clave]) : (a[orden.clave] - z[orden.clave]); });
+      var paginas = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+      pagina = Math.min(pagina, paginas - 1);
+      cuerpoM.innerHTML = "";
+      lista.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA).forEach(function (x, i) {
+        var tr = document.createElement("tr"); tr.className = "clic"; tr.dataset.href = "../n/" + encodeURIComponent(x.h) + "/";
+        celda(tr, String(pagina * POR_PAGINA + i + 1), "num");
+        var td = document.createElement("td"), a = document.createElement("a");
+        a.className = "nombre"; a.href = tr.dataset.href; a.textContent = x.n; td.appendChild(a);
+        td.appendChild(document.createElement("br"));
+        var s = document.createElement("span"); s.className = "pequeno"; s.textContent = "@" + x.h + " · " + x.ta + (x.ti === "negocio" ? " · negocio" : "");
+        td.appendChild(s); tr.appendChild(td);
+        celda(tr, x.pn, "col-opcional"); celda(tr, x.ni, "col-opcional");
+        var nota = celda(tr, String(x.no), "num"); nota.style.fontWeight = "700"; nota.style.fontSize = "18px";
+        celda(tr, miles(x.s), "num col-opcional"); celda(tr, miles(x.nv), "num");
+        celda(tr, dec(x.er) + " %", "num col-opcional"); celda(tr, "×" + dec(x.mx), "num col-opcional");
+        var te = celda(tr, x.te ? "×" + dec(x.te) : "—", "num col-opcional");
+        if (x.te >= 1.1) te.className += " sube"; else if (x.te && x.te <= 0.9) te.className += " baja";
+        cuerpoM.appendChild(tr);
+      });
+      document.getElementById("cuenta-resultados").textContent = lista.length + (lista.length === 1 ? " cuenta" : " cuentas");
+      var pag = document.getElementById("paginas"); pag.innerHTML = "";
+      if (paginas > 1) {
+        for (var p = 0; p < paginas && p < 40; p++) {
+          var b = document.createElement("button"); b.className = "pildora" + (p === pagina ? " naranja" : " linea"); b.textContent = p + 1;
+          b.dataset.p = p; pag.appendChild(b);
+        }
+      }
+      var u = new URLSearchParams();
+      Object.keys(f).forEach(function (k) { if (f[k].value) u.set(k, f[k].value); });
+      history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u.toString() : ""));
+    };
+    document.getElementById("paginas").addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-p]"); if (!b) return; pagina = +b.dataset.p; pintar(); mundo.scrollIntoView({ behavior: "smooth" });
+    });
+    Object.keys(f).forEach(function (k) { f[k].addEventListener("input", function () { pagina = 0; pintar(); }); f[k].addEventListener("change", function () { pagina = 0; pintar(); }); });
+    mundo.querySelectorAll("th button[data-orden]").forEach(function (b) {
+      b.addEventListener("click", function () { var k = b.dataset.orden; orden = { clave: k, desc: orden.clave === k ? !orden.desc : true }; pintar(); });
+    });
+    cuerpoM.addEventListener("click", function (e) { var tr = e.target.closest("tr.clic"); if (tr && !e.target.closest("a")) location.href = tr.dataset.href; });
+    fetch(raiz + "datos/cuentas.json").then(function (r) { return r.json(); }).then(function (d) { todas = d; pintar(); });
+  }
+
   // Formulario sin servicio de envío configurado: avisa en vez de perder la petición
   document.querySelectorAll("form.pedir[data-sin-envio]").forEach(function (f) {
     f.addEventListener("submit", function (e) {
