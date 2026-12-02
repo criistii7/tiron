@@ -126,6 +126,29 @@
         if (x.te >= 1.1) te.className += " sube"; else if (x.te && x.te <= 0.9) te.className += " baja";
         cuerpoM.appendChild(tr);
       });
+      // Sin resultados: si está en la otra red, se ofrece verla; si no está, se ofrece pedirla (cada «no sale» es un cliente)
+      if (!lista.length) {
+        var tr0 = document.createElement("tr"), td0 = document.createElement("td"), txt = document.createElement("span");
+        td0.colSpan = 10; td0.className = "vacio";
+        var otra = red === "ig" ? "tt" : "ig", nombreRed = { tt: "TikTok", ig: "Instagram" };
+        var enOtra = q ? todas.filter(function (x) { return (x.r || "tt") === otra && sinAcentos(x.n + " " + x.h + " " + x.ci).indexOf(q) >= 0; }).length : 0;
+        td0.appendChild(txt);
+        if (enOtra) {
+          txt.textContent = "En " + nombreRed[red] + " no la tengo, pero en " + nombreRed[otra] + " sí. ";
+          var bt = document.createElement("button"); bt.type = "button"; bt.className = "pildora naranja";
+          bt.textContent = "Verla en " + nombreRed[otra];
+          bt.addEventListener("click", function () { if (f.red) f.red.value = otra; pagina = 0; pintar(); });
+          td0.appendChild(bt);
+        } else if (q) {
+          txt.textContent = "Todavía no tengo esa cuenta. ";
+          var pide = document.createElement("a"); pide.className = "pildora naranja"; pide.href = "../para-creadores/#pedir";
+          pide.textContent = "Pídeme que la analice →";
+          td0.appendChild(pide);
+        } else {
+          txt.textContent = "Ninguna cuenta con esos filtros. Prueba a quitar alguno.";
+        }
+        tr0.appendChild(td0); cuerpoM.appendChild(tr0);
+      }
       document.getElementById("cuenta-resultados").textContent = lista.length + (lista.length === 1 ? " cuenta" : " cuentas");
       var pag = document.getElementById("paginas"); pag.innerHTML = "";
       if (paginas > 1) {
@@ -141,7 +164,13 @@
     document.getElementById("paginas").addEventListener("click", function (e) {
       var b = e.target.closest("button[data-p]"); if (!b) return; pagina = +b.dataset.p; pintar(); mundo.scrollIntoView({ behavior: "smooth" });
     });
-    Object.keys(f).forEach(function (k) { f[k].addEventListener("input", function () { pagina = 0; pintar(); }); f[k].addEventListener("change", function () { pagina = 0; pintar(); }); });
+    // El buscador solo repinta al escribir («input»): su «change» salta al perder el foco y, si repintara, se comería el clic
+    // en el botón que el usuario acaba de pulsar («Verla en TikTok»). Los desplegables sí repintan con «change».
+    Object.keys(f).forEach(function (k) {
+      if (!f[k]) return;
+      f[k].addEventListener("input", function () { pagina = 0; pintar(); });
+      if (f[k].tagName === "SELECT") f[k].addEventListener("change", function () { pagina = 0; pintar(); });
+    });
     mundo.querySelectorAll("th button[data-orden]").forEach(function (b) {
       b.addEventListener("click", function () { var k = b.dataset.orden; orden = { clave: k, desc: orden.clave === k ? !orden.desc : true }; pintar(); });
     });
